@@ -7,7 +7,7 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        services.AddScoped<ITimeEntryAppService, TimeEntryAppService>();
+        services.AddScoped<IWorkDayAppService, WorkDayAppService>();
         services.AddScoped<IDayOffAppService, DayOffAppService>();
         services.AddScoped<IActivityAppService, ActivityAppService>();
         services.AddScoped<IWorkSummaryAppService, WorkSummaryAppService>();

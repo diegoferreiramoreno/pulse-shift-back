@@ -7,6 +7,7 @@ namespace dm.PulseShift.Application.Interfaces;
 public interface IActivityAppService
 {
     Task<Response<ActivityResponseViewModel>> CreateActivityAsync(CreateActivityRequestViewModel request);
+    Task<Response<ActivityResponseViewModel>> CreateFinishedActivityAsync(CreateFinishedActivityRequestViewModel request);
     Task<Response<ActivityResponseViewModel>> StartActivityAsync(string cardCode, StartActivityRequestViewModel request);
     Task<Response<ActivityResponseViewModel>> StartActivityAsync(Guid activityId, StartActivityRequestViewModel request);
     Task<Response<ActivityResponseViewModel>> FinishActivityAsync(Guid activityId, FinishActivityRequestViewModel request);

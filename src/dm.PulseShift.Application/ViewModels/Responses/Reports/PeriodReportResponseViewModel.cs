@@ -3,6 +3,7 @@
 public record PeriodReportResponseViewModel(
     decimal TotalWorkHoursFromEntries,
     decimal TotalWorkCoveredByActivities,
+    decimal UnaccountedWorkHours,
     decimal Efficiency,
     DateOnly QueryStartDate,
     DateOnly QueryEndDate,

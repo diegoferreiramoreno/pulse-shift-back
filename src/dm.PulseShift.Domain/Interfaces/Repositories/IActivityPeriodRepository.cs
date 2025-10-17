@@ -3,4 +3,7 @@ using dm.PulseShift.Domain.Interfaces.Repositories.Base;
 
 namespace dm.PulseShift.Domain.Interfaces.Repositories;
 
-public interface IActivityPeriodRepository : IBaseRepository<ActivityPeriod> { }
+public interface IActivityPeriodRepository : IBaseRepository<ActivityPeriod> 
+{
+    Task<List<ActivityPeriod>> GetByDateAsync(DateTime date);
+}

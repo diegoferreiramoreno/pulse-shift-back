@@ -17,7 +17,7 @@ public class TimeEntryScheduleByDateEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .WithDescription("Get the work schedule (expected/calculated time entries) by date");
 
-    private static async Task<IResult> HandleAsync(ITimeEntryAppService appService, [FromQuery] DateOnly date)
+    private static async Task<IResult> HandleAsync(IWorkDayAppService appService, [FromQuery] DateOnly date)
     {
         var response = await appService.GetWorkScheduleByDateAsync(date);
         return ResponseResult<GetWorkScheduleResponseViewModel>.CreateResponse(response);

@@ -7,7 +7,7 @@ using dm.PulseShift.Domain.Interfaces.Services;
 
 namespace dm.PulseShift.Application.AppServices;
 
-public class WorkScheduleAppService(IWorkScheduleRepository repository, ITimeEntryRepository timeEntryRepository, IWorkScheduleService service) : IWorkScheduleAppService
+public class WorkScheduleAppService(IWorkScheduleRepository repository, IWorkDayRepository timeEntryRepository, IWorkScheduleService service) : IWorkScheduleAppService
 {
     public async Task<bool> AddWorkScheduleAsync(CreateWorkScheduleRequestViewModel requestViewModel)
     {

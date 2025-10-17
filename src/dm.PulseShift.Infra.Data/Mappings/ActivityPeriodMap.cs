@@ -19,6 +19,10 @@ public class ActivityPeriodMap : IEntityTypeConfiguration<ActivityPeriod>
         builder.Property(ap => ap.UpdatedAt)
             .IsRequired(false);
 
+        builder.Property(te => te.EntryType)
+            .HasConversion<string>()
+            .IsRequired();
+
         builder.HasOne(ap => ap.Activity)
             .WithMany(a => a.ActivityPeriods)
             .HasForeignKey(ap => ap.ActivityId)

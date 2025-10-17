@@ -16,7 +16,7 @@ public class TimeEntriesTodaysEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .WithDescription("Get today's time entries");
 
-    private static async Task<IResult> HandleAsync(ITimeEntryAppService appService)
+    private static async Task<IResult> HandleAsync(IWorkDayAppService appService)
     {
         var response = await appService.GetTimeEntriesPerDayAsync(DateOnly.FromDateTime(DateTime.Now));
         return ResponseResult<IEnumerable<GetTimeEntriesPerDay>>.CreateResponse(response);

@@ -1,4 +1,5 @@
 ﻿using dm.PulseShift.Domain.Entities.Base;
+using dm.PulseShift.Domain.Enums;
 
 namespace dm.PulseShift.Domain.Entities;
 
@@ -10,11 +11,13 @@ public class ActivityPeriod : Entity
     public DateTime? EndDate { get; set; }
     public bool IsActive { get; set; } = true;
     public Guid AssociatedStartTimeEntryId { get; set; }
-    public virtual TimeEntry StartTimeEntry { get; set; } = null!;
+    public virtual WorkDay StartTimeEntry { get; set; } = null!;
     public Guid? AssociatedEndTimeEntryId { get; set; }
-    public virtual TimeEntry? EndTimeEntry { get; set; }
+    public virtual WorkDay? EndTimeEntry { get; set; }
+    public TimeEntryType StartEntryType { get; set; } = default!; 
+    public TimeEntryType? EndEntryType { get; set; }
 
-    public void FinishPeriod(DateTime endDate, Guid endAssociatedTimeEntryId)
+    public void FinishPeriod(DateTime endDate, Guid endAssociatedTimeEntryId, TimeEntryType timeEntryType)
     {
         if (EndDate.HasValue)
             throw new InvalidOperationException("This activity period has already been finished.");
@@ -28,6 +31,7 @@ public class ActivityPeriod : Entity
         EndDate = endDate;
         AssociatedEndTimeEntryId = endAssociatedTimeEntryId;
         UpdatedAt = DateTime.Now;
+        EndEntryType = timeEntryType;
     }
 
     public double CalcTotalDurationInMinutes()

@@ -7,9 +7,9 @@ public class Activity : Entity
     public string? Description { get; set; }
     public string CardCode { get; set; } = default!;
     public string? CardLink { get; set; }
-    public ActivityPeriod? FirstGeneralStartActivity => 
+    public ActivityPeriod? FirstGeneralStartActivity =>
         _activityPeriods.Where(p => !p.IsDeleted).OrderBy(p => p.StartDate).FirstOrDefault();
-    public ActivityPeriod? LastGeneralEndActivity => 
+    public ActivityPeriod? LastGeneralEndActivity =>
         _activityPeriods.Where(p => !p.IsDeleted && p.EndDate.HasValue).OrderByDescending(p => p.EndDate).FirstOrDefault();
     public DateTime? FirstOverallStartDate =>
     _activityPeriods.Where(p => !p.IsDeleted).Any()
@@ -29,15 +29,15 @@ public class Activity : Entity
     public bool IsFinished() => _activityPeriods.Count != 0 && _activityPeriods.All(p => p.EndDate.HasValue);
     public bool IsCurrentlyActive => GetCurrentOpenPeriod() != null;
 
-    public ActivityPeriod StartInitialPeriod(DateTime startDate, Guid startAssociatedTimeEntryId)
+    public ActivityPeriod StartInitialPeriod(DateTime startDate, WorkDay startAssociatedTimeEntry)
     {
         if (_activityPeriods.Count != 0)
             throw new InvalidOperationException("Initial period can only be started once.");
 
-        return AddActivityPeriod(startDate, startAssociatedTimeEntryId);
+        return AddActivityPeriod(startDate, startAssociatedTimeEntry);
     }
 
-    public ActivityPeriod StartNewPeriod(DateTime startDate, Guid startAssociatedTimeEntryId)
+    public ActivityPeriod StartNewPeriod(DateTime startDate, WorkDay startAssociatedTimeEntry)
     {
         var currentOpenPeriod = GetCurrentOpenPeriod();
         if (currentOpenPeriod != null)
@@ -46,36 +46,37 @@ public class Activity : Entity
         if (!_activityPeriods.Any())
             throw new InvalidOperationException("Cannot start a new period. The initial period must be created first (usually via activity creation).");
 
-        return AddActivityPeriod(startDate, startAssociatedTimeEntryId);
+        return AddActivityPeriod(startDate, startAssociatedTimeEntry);
     }
 
-    public ActivityPeriod AddActivityPeriod(DateTime startDate, Guid startAssociatedTimeEntryId)
+    public ActivityPeriod AddActivityPeriod(DateTime startDate, WorkDay startAssociatedTimeEntry)
     {
 
         var newPeriod = new ActivityPeriod
         {
             ActivityId = Id,
             StartDate = startDate,
-            AssociatedStartTimeEntryId = startAssociatedTimeEntryId
+            AssociatedStartTimeEntryId = startAssociatedTimeEntry.Id,
+            StartEntryType = startAssociatedTimeEntry.GetCorrespondingTimeEntry(startDate)
         };
         _activityPeriods.Add(newPeriod);
         UpdatedAt = DateTime.Now;
         return newPeriod;
     }
 
-    public ActivityPeriod FinishCurrentPeriod(DateTime endDate, Guid endAssociatedTimeEntryId)
+    public ActivityPeriod FinishCurrentPeriod(DateTime endDate, WorkDay endAssociatedTimeEntry)
     {
         var currentOpenPeriod = GetCurrentOpenPeriod();
         if (currentOpenPeriod == null)
             throw new InvalidOperationException("No open activity period to finish.");
 
-        currentOpenPeriod.FinishPeriod(endDate, endAssociatedTimeEntryId);
+        currentOpenPeriod.FinishPeriod(endDate, endAssociatedTimeEntry.Id, endAssociatedTimeEntry.GetCorrespondingTimeEntry(endDate));
         UpdatedAt = DateTime.Now;
         return currentOpenPeriod;
     }
 
-    public ActivityPeriod AddHistoricalPeriod(DateTime startDate, Guid startAssociatedTimeEntryId, 
-        DateTime endDate, Guid endAssociatedTimeEntryId)
+    public ActivityPeriod AddHistoricalPeriod(DateTime startDate, WorkDay startAssociatedTimeEntry,
+        DateTime endDate, WorkDay endAssociatedTimeEntry)
     {
         if (startDate >= endDate)
         {
@@ -96,8 +97,10 @@ public class Activity : Entity
             ActivityId = Id,
             StartDate = startDate,
             EndDate = endDate,
-            AssociatedStartTimeEntryId = startAssociatedTimeEntryId,
-            AssociatedEndTimeEntryId = endAssociatedTimeEntryId
+            AssociatedStartTimeEntryId = startAssociatedTimeEntry.Id,
+            AssociatedEndTimeEntryId = endAssociatedTimeEntry.Id,
+            StartEntryType = startAssociatedTimeEntry.GetCorrespondingTimeEntry(startDate),
+            EndEntryType = endAssociatedTimeEntry.GetCorrespondingTimeEntry(endDate)
         };
         _activityPeriods.Add(newPeriod);
         UpdatedAt = DateTime.Now;

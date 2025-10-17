@@ -6,7 +6,9 @@ using dm.PulseShift.Domain.Interfaces.Services;
 
 namespace dm.PulseShift.Domain.Services;
 
-public class ActivityWorkCalculatorService(IActivityRepository activityRepository, ITimeEntryRepository timeEntryRepository) : IActivityWorkCalculatorService
+public class ActivityWorkCalculatorService(
+    IActivityRepository activityRepository,
+    IWorkDayRepository workDayRepository) : IActivityWorkCalculatorService
 {
     public async Task<TimeSpan> CalculateEffectiveWorkTimeAsync(Activity activity)
     {
@@ -23,9 +25,10 @@ public class ActivityWorkCalculatorService(IActivityRepository activityRepositor
 
         // Use the current time for open-ended activities.
         var lastDate = activity.LastOverallEndDate ?? DateTime.Now;
-        var timeEntriesFetchStart = activityStartDate.Value.Date;
-        var timeEntries = await timeEntryRepository.GetEntriesByDateRangeOrderedAsync(timeEntriesFetchStart, lastDate);
-        if (!timeEntries.Any())
+        var wrokDayFetchStart = activityStartDate.Value.Date;
+        var workDays = await workDayRepository
+            .GetByDateRangeAsync(DateOnly.FromDateTime(wrokDayFetchStart), DateOnly.FromDateTime(lastDate));
+        if (!workDays.Any())
         {
             var simpleDuration = TimeSpan.Zero;
             foreach (var period in activity.ActivityPeriods.Where(p => !p.IsDeleted))
@@ -36,154 +39,88 @@ public class ActivityWorkCalculatorService(IActivityRepository activityRepositor
             return simpleDuration;
         }
 
-        var workIntervalsByDay = GetWorkIntervalsByDay(timeEntries);
-
-        var totalDuration = TimeSpan.Zero;
-        foreach (var period in activity.ActivityPeriods.Where(p => !p.IsDeleted))
-        {
-            totalDuration += CalculateEffectivePeriodDuration(period.StartDate, period.EndDate, workIntervalsByDay);
-        }
-
-        return totalDuration;
+        return await SumEffectivePeriodsDurationAsync(activity.ActivityPeriods, workDays);
     }
 
     public async Task<WorkTimeCalculationDto> CalculateTotalEffectiveActivityTimeInRangeAsync(DateTime rangeStart, DateTime rangeEnd)
     {
-        var timeEntriesTask = timeEntryRepository.GetEntriesByDateRangeOrderedAsync(rangeStart, rangeEnd);
-        var activitiesTask = activityRepository.GetActivitiesIntersectingDateRangeAsync(rangeStart, rangeEnd, null);
+        var activities = await activityRepository.GetActivitiesIntersectingDateRangeAsync(rangeStart, rangeEnd, null);
 
-        await Task.WhenAll(timeEntriesTask, activitiesTask);
+        var workDays = await workDayRepository
+            .GetByDateRangeAsync(DateOnly.FromDateTime(rangeStart), DateOnly.FromDateTime(rangeEnd));
 
-        var timeEntries = await timeEntriesTask;
-        var activities = await activitiesTask;
-
-        if (!timeEntries.Any())
+        if (workDays is null || !workDays.Any())
         {
             return new(TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero);
         }
 
-        var workIntervalsByDay = GetWorkIntervalsByDay(timeEntries);
-
-        var totalWorkFromEntriesDuration = TimeSpan.Zero;
-        foreach (var interval in workIntervalsByDay.SelectMany(kvp => kvp.Value))
-        {
-            var intersectStart = interval.Start > rangeStart ? interval.Start : rangeStart;
-            var intersectEnd = interval.End < rangeEnd ? interval.End : rangeEnd;
-
-            if (intersectStart < intersectEnd)
-            {
-                totalWorkFromEntriesDuration += intersectEnd - intersectStart;
-            }
-        }
+        var durationWorkDays = TimeSpan.FromSeconds(workDays.Sum(wd => wd.CalcTotalWorkedSeconds()));
 
         var totalWorkCoveredByActivitiesDuration = TimeSpan.Zero;
         if (activities.Any())
         {
             foreach (var activity in activities)
             {
-                foreach (var period in activity.ActivityPeriods.Where(p => !p.IsDeleted))
-                {
-                    var periodStartInRange = period.StartDate > rangeStart ? period.StartDate : rangeStart;
-                    var periodEndInRange = (period.EndDate ?? rangeEnd) < rangeEnd ? (period.EndDate ?? rangeEnd) : rangeEnd;
-
-                    if (periodStartInRange < periodEndInRange)
-                    {
-                        totalWorkCoveredByActivitiesDuration += CalculateEffectivePeriodDuration(
-                            periodStartInRange,
-                            periodEndInRange,
-                            workIntervalsByDay);
-                    }
-                }
+                totalWorkCoveredByActivitiesDuration += await SumEffectivePeriodsDurationAsync(activity.ActivityPeriods, workDays);
             }
         }
 
-        var unaccountedWorkDuration = totalWorkFromEntriesDuration - totalWorkCoveredByActivitiesDuration;
+        var unaccountedWorkDuration = durationWorkDays - totalWorkCoveredByActivitiesDuration;
 
         if (unaccountedWorkDuration < TimeSpan.Zero) unaccountedWorkDuration = TimeSpan.Zero;
 
         // The conversion to .TotalHours is removed to return TimeSpan directly.
         return new(
-            totalWorkFromEntriesDuration,
+            durationWorkDays,
             totalWorkCoveredByActivitiesDuration,
             unaccountedWorkDuration
         );
     }
 
-    private TimeSpan CalculateEffectivePeriodDuration(
-        DateTime periodStart,
-        DateTime? periodEnd,
-        IReadOnlyDictionary<DateOnly, List<(DateTime Start, DateTime End)>> workIntervalsByDay)
+    private async Task<TimeSpan> SumEffectivePeriodsDurationAsync(
+    IEnumerable<ActivityPeriod> periods,
+    IEnumerable<WorkDay> workDays)
     {
-        var effectiveDuration = TimeSpan.Zero;
-        var periodActualEnd = periodEnd ?? DateTime.Now;
-
-        // Iterate through each day the activity period might span.
-        for (var date = periodStart.Date; date <= periodActualEnd.Date; date = date.AddDays(1))
+        var totalDuration = TimeSpan.Zero;
+        foreach (var period in periods.Where(p => !p.IsDeleted))
         {
-            var workDate = DateOnly.FromDateTime(date);
-            if (!workIntervalsByDay.TryGetValue(workDate, out var workIntervals))
-            {
-                continue;
-            }
-
-            foreach (var (workStart, workEnd) in workIntervals)
-            {
-                // Find the intersection between the activity period and the work interval.
-                var intersectStart = periodStart > workStart ? periodStart : workStart;
-                var intersectEnd = periodActualEnd < workEnd ? periodActualEnd : workEnd;
-
-                if (intersectStart < intersectEnd)
-                {
-                    effectiveDuration += intersectEnd - intersectStart;
-                }
-            }
+            totalDuration += await CalculateEffectivePeriodDurationAsync(period, workDays);
         }
-
-        return effectiveDuration;
+        return totalDuration;
     }
 
-    private Dictionary<DateOnly, List<(DateTime Start, DateTime End)>> GetWorkIntervalsByDay(
-        IEnumerable<TimeEntry> timeEntries)
+    private async Task<TimeSpan> CalculateEffectivePeriodDurationAsync(
+        ActivityPeriod period,
+        IEnumerable<WorkDay> workDays)
     {
-        return timeEntries
-            .GroupBy(te => te.WorkDate)
-            .ToDictionary(
-                group => group.Key,
-                group =>
-                {
-                    var intervals = new List<(DateTime Start, DateTime End)>();
-                    var entries = group.ToDictionary(te => te.EntryType, te => te.EntryDate);
+        var effectiveEnd = period.EndDate ?? DateTime.Now;
+        var startDateOnly = DateOnly.FromDateTime(period.StartDate);
+        var endDateOnly = DateOnly.FromDateTime(effectiveEnd);
 
-                    entries.TryGetValue(TimeEntryType.ClockIn, out var clockIn);
-                    entries.TryGetValue(TimeEntryType.BreakStart, out var breakStart);
-                    entries.TryGetValue(TimeEntryType.BreakEnd, out var breakEnd);
-                    entries.TryGetValue(TimeEntryType.ClockOut, out var clockOut);
+        var totalIntermediateWorkSeconds = workDays
+            .Where(wd => wd.Date > startDateOnly && wd.Date < endDateOnly)
+            .Sum(wd => wd.CalcTotalWorkedSeconds());
 
-                    // The end of the day is either the clock-out time or the current time if still running.
-                    var dayEnd = clockOut != default ? clockOut : DateTime.Now;
+        var durationSecondsStartWorkDay = period.StartTimeEntry.CalcTotalWorkedSeconds();
+        var startTimeEntry = period.StartEntryType;
+        var durationOfActivityInStartEntry = startTimeEntry switch
+        {
+            TimeEntryType.ClockIn => durationSecondsStartWorkDay - (period.StartDate - period.StartTimeEntry.ClockIn).TotalSeconds,
+            TimeEntryType.BreakEnd => ((period.StartTimeEntry.ClockOut ?? DateTime.Now) - period.StartDate).TotalSeconds,
+            _ => 0
+        };
 
-                    if (clockIn != default)
-                    {
-                        // First work interval: from ClockIn to BreakStart (or to the end of the day if no break).
-                        var firstIntervalEnd = breakStart != default ? breakStart : dayEnd;
-                        if (clockIn < firstIntervalEnd)
-                        {
-                            intervals.Add((clockIn, firstIntervalEnd));
-                        }
+        var effectiveEndWorkDay = period.EndTimeEntry ?? await workDayRepository.GetByDateAsync(endDateOnly);
+        var durationSecondsEndWorkDay = effectiveEndWorkDay!.CalcTotalWorkedSeconds();
+        var endTimeEntry = period.EndEntryType;
+        var durationOfActivityInEndEntry = endTimeEntry switch
+        {
+            TimeEntryType.ClockIn => (effectiveEnd - effectiveEndWorkDay.ClockIn).TotalSeconds,
+            TimeEntryType.BreakEnd => durationSecondsStartWorkDay - ((effectiveEndWorkDay.BreakEnd ?? DateTime.Now) - effectiveEnd).TotalSeconds,
+            _ => 0
+        };
 
-                        // Second work interval: from BreakEnd to ClockOut (only if a break exists).
-                        if (breakEnd != default)
-                        {
-                            // The end is ClockOut if it exists, otherwise it's the general 'dayEnd' (i.e., 'now').
-                            var secondIntervalEnd = clockOut != default ? clockOut : dayEnd;
-                            if (breakEnd < secondIntervalEnd)
-                            {
-                                intervals.Add((breakEnd, secondIntervalEnd));
-                            }
-                        }
-                    }
-
-                    return intervals;
-                });
+        var totalDurationSeconds = totalIntermediateWorkSeconds + durationOfActivityInStartEntry + durationOfActivityInEndEntry;
+        return TimeSpan.FromSeconds(totalDurationSeconds);
     }
 }
