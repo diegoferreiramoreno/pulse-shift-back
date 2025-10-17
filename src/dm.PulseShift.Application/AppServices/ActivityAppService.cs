@@ -390,6 +390,7 @@ public class ActivityAppService(
             {
                 TimeSpan totalWorkedTimeSpan = await workCalculatorService.CalculateEffectiveWorkTimeAsync(activity);
                 var totalWorkedHoursDecimal = totalWorkedTimeSpan.TotalHours;
+                totalWorkedHoursDecimal = totalWorkedHoursDecimal.RoundToNearestHalf();
                 var formattedTotalWorkedHours = FormatHelper.FormatNumberToBrazilianString(totalWorkedHoursDecimal);
 
                 string? formattedLastEndDate = activity.LastOverallEndDate.HasValue
@@ -429,5 +430,10 @@ public class ActivityAppService(
                 Message = $"An error occurred while fetching paginated activities: {ex.Message}"
             };
         }
+    }
+
+    public async Task<Response<ActivityResponseViewModel>> CreateFinishedActivityAsync(CreateFinishedActivityRequestViewModel request)
+    {
+        activityRepository.GetActivitiesIntersectingDateRangeAsync(request.StartDate, request.EndDate, null);
     }
 }

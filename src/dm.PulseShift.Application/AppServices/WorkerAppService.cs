@@ -4,7 +4,7 @@ using dm.PulseShift.Domain.Interfaces.Repositories;
 
 namespace dm.PulseShift.Application.AppServices;
 
-public class WorkerAppService(ITimeEntryRepository repository) : IWorkerAppService
+public class WorkerAppService(IWorkDayRepository repository) : IWorkerAppService
 {
     public async Task<TimeSpan> GetTodaysDurationAsync()
     {

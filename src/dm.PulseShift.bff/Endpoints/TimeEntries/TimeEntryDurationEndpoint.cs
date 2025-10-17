@@ -17,7 +17,7 @@ public class TimeEntryDurationEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .WithDescription("Get time entry duration by date");
 
-    private static async Task<IResult> HandleAsync(ITimeEntryAppService appService, [FromQuery] DateOnly date)
+    private static async Task<IResult> HandleAsync(IWorkDayAppService appService, [FromQuery] DateOnly date)
     {
         var response = await appService.GetDurationAsync(date);
         return ResponseResult<GetDurationResponseViewModel>.CreateResponse(response);

@@ -4,7 +4,7 @@ using OpenQA.Selenium.Support.UI;
 
 namespace dm.PulseShift.Automation.Automation;
 
-public class TimeEntryAutomationService(ITimeEntryAppService timeEntryAppService, IWebDriver driver)
+public class TimeEntryAutomationService(IWorkDayAppService timeEntryAppService, IWebDriver driver)
 {
     private bool _pointRegistrationFailed = false;
     private const int DefaultTimeoutSeconds = 10;
@@ -21,7 +21,7 @@ public class TimeEntryAutomationService(ITimeEntryAppService timeEntryAppService
 
             if (!_pointRegistrationFailed)
             {
-                var timeEntry = await timeEntryAppService.CreateAsync();
+                var timeEntry = await timeEntryAppService.RegisterPunchAsync();
                 Console.WriteLine($"Time entry created successfully with ID: {timeEntry?.Data?.Id}");
             }
             else

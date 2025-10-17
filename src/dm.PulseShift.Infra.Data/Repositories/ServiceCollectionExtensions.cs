@@ -6,7 +6,7 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddRepositories(this IServiceCollection services) =>
         services
-        .AddScoped<ITimeEntryRepository, TimeEntryRepository>()
+        .AddScoped<IWorkDayRepository, WorkDayRepository>()
         .AddScoped<IWorkScheduleRepository, WorkScheduleRepository>()
         .AddScoped<IDayOffRepository, DayOffRepository>()
         .AddScoped<IActivityRepository, ActivityRepository>()

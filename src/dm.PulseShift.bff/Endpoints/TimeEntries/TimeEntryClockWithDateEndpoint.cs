@@ -11,13 +11,13 @@ public class TimeEntryClockWithDateEndpoint : IEndpoint
         app.MapPost("/clock/{date}", HandleAsync)
             .WithName("TimeEntryClockWithDate")
             .WithTags("Time Entry")
-            .Produces<Response<TimeEntryResponseViewModel>>()
+            .Produces<Response<WorkDayResponseViewModel>>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .WithDescription("Create a new time entry with a specific date");
-    private static async Task<IResult> HandleAsync(ITimeEntryAppService appService, DateTime date)
+    private static async Task<IResult> HandleAsync(IWorkDayAppService appService, DateTime date)
     {
-        var response = await appService.CreateAsync(date);
-        return ResponseResult<TimeEntryResponseViewModel>.CreateResponse(response);
+        var response = await appService.RegisterPunchAsync(date);
+        return ResponseResult<WorkDayResponseViewModel>.CreateResponse(response);
     }
 }

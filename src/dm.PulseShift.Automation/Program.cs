@@ -61,9 +61,9 @@ using OpenQA.Selenium.Chrome;
 //                IWebElement btnRegistrarPonto = driver.FindElement(By.Id("btn-clocking-event-202410231016"));
 //                btnRegistrarPonto.Click();
 
-//                // Use the service provider to get the ITimeEntryAppService
-//                var timeEntryAppService = serviceProvider.GetService<ITimeEntryAppService>();
-//                var timeEntry = timeEntryAppService.CreateAsync().Result;
+//                // Use the service provider to get the IWorkDayAppService
+//                var timeEntryAppService = serviceProvider.GetService<IWorkDayAppService>();
+//                var timeEntry = timeEntryAppService.RegisterPunchAsync().Result;
 //            }
 //            catch (NoSuchElementException ex)
 //            {
@@ -91,7 +91,7 @@ using OpenQA.Selenium.Chrome;
 //    private static void ConfigureServices(IServiceCollection services)
 //    {
 //        // Register your services here
-//        services.AddTransient<ITimeEntryAppService, TimeEntryAppService>();
+//        services.AddTransient<IWorkDayAppService, WorkDayAppService>();
 //    }
 //}
 #endregion
@@ -111,7 +111,7 @@ while (true)
     {
         using var driver = new ChromeDriver();
         var automationService = new TimeEntryAutomationService(
-            serviceProvider.GetService<ITimeEntryAppService>(),
+            serviceProvider.GetService<IWorkDayAppService>(),
             driver
         );
         await automationService.ExecuteAsync();

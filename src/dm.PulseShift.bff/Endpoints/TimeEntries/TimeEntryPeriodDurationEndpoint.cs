@@ -15,7 +15,7 @@ public class TimeEntryPeriodDurationEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .WithDescription("Get time entry duration for a period");
-    private static async Task<IResult> HandleAsync(ITimeEntryAppService appService, DateOnly startDate, DateOnly endDate)
+    private static async Task<IResult> HandleAsync(IWorkDayAppService appService, DateOnly startDate, DateOnly endDate)
     {
         var response = await appService.GetPeriodDurationAsync(startDate, endDate);
         return ResponseResult<GetPeriodDurationResponseViewModel>.CreateResponse(response);

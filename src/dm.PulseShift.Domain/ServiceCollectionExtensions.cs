@@ -10,7 +10,7 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddDomainServices(this IServiceCollection services)
         => services
-            .AddScoped<ITimeEntryService, TimeEntryService>()
+            .AddScoped<IWorkDayService, WorkDayService>()
             .AddScoped<IDayOffService, DayOffService>()
             .AddScoped<IActivityService, ActivityService>()
             .AddScoped<IActivityWorkCalculatorService, ActivityWorkCalculatorService>()
